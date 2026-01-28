@@ -22,6 +22,14 @@ export type AudioProTrack = {
 	[key: string]: unknown; // custom properties
 };
 
+export type NowPlayingMetadata = {
+	title?: string;
+	artist?: string;
+	album?: string;
+	artwork?: string;
+	duration?: number;
+};
+
 // ==============================
 // CONFIGURE OPTIONS
 // ==============================

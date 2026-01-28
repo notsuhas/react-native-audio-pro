@@ -842,6 +842,57 @@ class AudioPro: RCTEventEmitter {
 		player.volume = Float(volume)
 	}
 
+	@objc(updateNowPlayingMetadata:)
+	func updateNowPlayingMetadata(_ metadata: NSDictionary) {
+		guard player != nil else {
+			log("updateNowPlayingMetadata: No active player")
+			return
+		}
+
+		var nowPlayingInfo = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [String: Any]()
+
+		if let title = metadata["title"] as? String {
+			nowPlayingInfo[MPMediaItemPropertyTitle] = title
+		}
+		if let artist = metadata["artist"] as? String {
+			nowPlayingInfo[MPMediaItemPropertyArtist] = artist
+		}
+		if let album = metadata["album"] as? String {
+			nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = album
+		}
+		if let duration = metadata["duration"] as? Double {
+			nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = duration
+		}
+
+		MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
+
+		// Update currentTrack to keep internal state consistent
+		let updatedTrack = NSMutableDictionary(dictionary: currentTrack ?? [:])
+		if let title = metadata["title"] as? String { updatedTrack["title"] = title }
+		if let artist = metadata["artist"] as? String { updatedTrack["artist"] = artist }
+		if let album = metadata["album"] as? String { updatedTrack["album"] = album }
+		currentTrack = updatedTrack
+
+		// Handle artwork separately (async fetch)
+		if let artworkString = metadata["artwork"] as? String,
+		   let artworkUrl = URL(string: artworkString) {
+			DispatchQueue.global().async {
+				do {
+					let data = try Data(contentsOf: artworkUrl)
+					guard let image = UIImage(data: data) else { return }
+					let mpmArtwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+					DispatchQueue.main.async {
+						var currentInfo = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [String: Any]()
+						currentInfo[MPMediaItemPropertyArtwork] = mpmArtwork
+						MPNowPlayingInfoCenter.default().nowPlayingInfo = currentInfo
+					}
+				} catch {
+					self.log("updateNowPlayingMetadata: Failed to load artwork: \(error.localizedDescription)")
+				}
+			}
+		}
+	}
+
 	////////////////////////////////////////////////////////////
 	// MARK: - KVO & Notification Handlers
 	////////////////////////////////////////////////////////////

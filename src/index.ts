@@ -42,6 +42,8 @@ export type {
 	AudioProSeekCompletePayload,
 	/** Payload for playback speed change events */
 	AudioProPlaybackSpeedChangedPayload,
+	/** Metadata for updating lock screen / notification info */
+	NowPlayingMetadata,
 
 	// Ambient audio types
 	/** Options for ambient audio playback */

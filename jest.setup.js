@@ -54,34 +54,46 @@ const mockActions = {
 	updateFromEvent: jest.fn(),
 };
 
-function createInternalStoreMock(modulePath) {
-	jest.mock(modulePath, () => {
-		const internalStore = jest.fn((selector) => selector(mockState));
-		internalStore.getState = () => ({
-			...mockState,
-			...mockActions,
-		});
-		internalStore.setState = jest.fn();
-		internalStore.subscribe = jest.fn();
-		return { internalStore };
-	});
+function createInternalStoreMock(modulePath, options = {}) {
+	const mockOptions = options.virtual ? { virtual: true } : undefined;
+	jest.doMock(
+		modulePath,
+		() => {
+			const internalStore = jest.fn((selector) => selector(mockState));
+			internalStore.getState = () => ({
+				...mockState,
+				...mockActions,
+			});
+			internalStore.setState = jest.fn();
+			internalStore.subscribe = jest.fn();
+			return { internalStore };
+		},
+		mockOptions,
+	);
 }
 
-function createEmitterMock(modulePath) {
-	jest.mock(modulePath, () => ({
-		emitter: {
-			emit: jest.fn(),
-			addListener: jest.fn(() => ({ remove: jest.fn() })),
-		},
-		ambientEmitter: {
-			emit: jest.fn(),
-			addListener: jest.fn(() => ({ remove: jest.fn() })),
-		},
-	}));
+function createEmitterMock(modulePath, options = {}) {
+	const mockOptions = options.virtual ? { virtual: true } : undefined;
+	jest.doMock(
+		modulePath,
+		() => ({
+			emitter: {
+				emit: jest.fn(),
+				addListener: jest.fn(() => ({ remove: jest.fn() })),
+			},
+			ambientEmitter: {
+				emit: jest.fn(),
+				addListener: jest.fn(() => ({ remove: jest.fn() })),
+			},
+		}),
+		mockOptions,
+	);
 }
 
 createInternalStoreMock('./src/internalStore');
-createInternalStoreMock('./.conductor/hong-kong/src/internalStore');
+createInternalStoreMock('./.conductor/hong-kong/src/internalStore', {
+	virtual: true,
+});
 
 createEmitterMock('./src/emitter');
-createEmitterMock('./.conductor/hong-kong/src/emitter');
+createEmitterMock('./.conductor/hong-kong/src/emitter', { virtual: true });

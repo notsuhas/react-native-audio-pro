@@ -981,6 +981,59 @@ object AudioProController {
 		}
 	}
 
+	fun updateNowPlayingMetadata(metadata: ReadableMap) {
+		val browser = enginerBrowser ?: return
+		val currentItem = browser.currentMediaItem ?: return
+
+		val currentMetadata = currentItem.mediaMetadata
+		val builder = currentMetadata.buildUpon()
+
+		if (metadata.hasKey("title")) {
+			builder.setTitle(metadata.getString("title"))
+		}
+		if (metadata.hasKey("artist")) {
+			builder.setArtist(metadata.getString("artist"))
+		}
+		if (metadata.hasKey("album")) {
+			builder.setAlbumTitle(metadata.getString("album"))
+		}
+		if (metadata.hasKey("artwork")) {
+			metadata.getString("artwork")?.let { builder.setArtworkUri(it.toUri()) }
+		}
+
+		val newItem = currentItem.buildUpon()
+			.setMediaMetadata(builder.build())
+			.build()
+
+		runOnUiThread {
+			browser.replaceMediaItem(browser.currentMediaItemIndex, newItem)
+		}
+
+		// Update activeTrack for consistency
+		if (activeTrack != null) {
+			val updatedTrack = Arguments.createMap().apply {
+				activeTrack?.let { track ->
+					val iterator = track.entryIterator
+					while (iterator.hasNext()) {
+						val entry = iterator.next()
+						when (val value = entry.value) {
+							is String -> putString(entry.key, value)
+							is Double -> putDouble(entry.key, value)
+							is Boolean -> putBoolean(entry.key, value)
+							is Int -> putInt(entry.key, value)
+							null -> putNull(entry.key)
+						}
+					}
+				}
+				if (metadata.hasKey("title")) putString("title", metadata.getString("title"))
+				if (metadata.hasKey("artist")) putString("artist", metadata.getString("artist"))
+				if (metadata.hasKey("album")) putString("album", metadata.getString("album"))
+				if (metadata.hasKey("artwork")) putString("artwork", metadata.getString("artwork"))
+			}
+			activeTrack = updatedTrack
+		}
+	}
+
 	/**
 	 * Helper to extract header maps from a ReadableMap.
 	 */

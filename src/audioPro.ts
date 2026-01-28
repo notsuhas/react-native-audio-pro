@@ -24,6 +24,7 @@ import type {
 	AudioProEventCallback,
 	AudioProPlayOptions,
 	AudioProTrack,
+	NowPlayingMetadata,
 } from './types';
 
 const NativeAudioPro = NativeModules.AudioPro;
@@ -360,6 +361,37 @@ export const AudioPro = {
 	 */
 	getError() {
 		return internalStore.getState().error;
+	},
+
+	/**
+	 * Update the lock screen / notification metadata without restarting playback
+	 *
+	 * Only provided fields are updated — omitted fields remain unchanged.
+	 * Useful for podcast chapters, live streams, and dynamic content.
+	 *
+	 * @param metadata - Metadata fields to update
+	 * @param metadata.title - Track title
+	 * @param metadata.artist - Artist name
+	 * @param metadata.album - Album name
+	 * @param metadata.artwork - Artwork URL
+	 * @param metadata.duration - Duration in milliseconds (iOS only)
+	 */
+	updateNowPlayingMetadata(metadata: NowPlayingMetadata): void {
+		if (!guardTrackPlaying('updateNowPlayingMetadata')) return;
+		logDebug('AudioPro: updateNowPlayingMetadata()', metadata);
+		if (!isValidPlayerStateForOperation('updateNowPlayingMetadata()')) return;
+
+		const { trackPlaying, setTrackPlaying } = internalStore.getState();
+		if (trackPlaying) {
+			const updatedTrack = { ...trackPlaying };
+			if (metadata.title !== undefined) updatedTrack.title = metadata.title;
+			if (metadata.artist !== undefined) updatedTrack.artist = metadata.artist;
+			if (metadata.album !== undefined) updatedTrack.album = metadata.album;
+			if (metadata.artwork !== undefined) updatedTrack.artwork = metadata.artwork;
+			setTrackPlaying(updatedTrack);
+		}
+
+		NativeAudioPro.updateNowPlayingMetadata(metadata);
 	},
 
 	/**

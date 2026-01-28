@@ -98,6 +98,11 @@ class AudioProModule(private val reactContext: ReactApplicationContext) :
 	}
 
 	@ReactMethod
+	fun updateNowPlayingMetadata(metadata: ReadableMap) {
+		AudioProController.updateNowPlayingMetadata(metadata)
+	}
+
+	@ReactMethod
 	fun ambientPlay(options: ReadableMap) {
 		AudioProAmbientController.ambientPlay(options)
 	}
